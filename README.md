@@ -4,54 +4,109 @@
 
 Na tela de login, use os botões de **Acessos Rápidos de Demonstração** para entrar como paciente, médica, ACS, coordenação ou gestor.
 
-Implementação prática da arquitetura **UBS Conecta**, seguindo as diretrizes das skills de Front End e Back End do projeto:
+Sistema web para a Atenção Primária do SUS: o cidadão solicita vínculo à Unidade Básica de Saúde (UBS) do seu território, acompanha a validação e agenda consultas pelo celular. A equipe da UBS valida os vínculos, e a médica acompanha a agenda do dia com o resumo clínico de cada paciente.
 
-- **Skills do Projeto**:
-  - [Front End Skill](.agents/skills/frontend-ubs-conecta/SKILL.md)
-  - [Back End Skill](.agents/skills/backend-ubs-conecta/SKILL.md)
+## Documentação
 
-## Arquitetura Implementada
+| Documento | Conteúdo |
+|---|---|
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Arquitetura técnica completa: módulos, banco, segurança/LGPD, frontend, área do médico, testes e limitações |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Como o sistema é publicado na Vercel e como publicar uma nova versão |
+| [Swagger da API](https://ubs-conecta-steel.vercel.app/api/docs) | Documentação interativa de todas as rotas |
+| [Skill de Front End](.agents/skills/frontend-ubs-conecta/SKILL.md) / [Skill de Back End](.agents/skills/backend-ubs-conecta/SKILL.md) | Diretrizes de desenvolvimento do projeto |
 
-### Backend (`backend/`)
-- **NestJS** organizado como **monolito modular**:
-  - `identidade`: autenticação CPF/e-mail + senha (scrypt), login `gov.br` OIDC simulado, JWT de curta duração + refresh token rotativo em cookie `HttpOnly`, segundo fator TOTP para funcionários.
-  - `cidadao`: perfil, núcleo familiar (dependentes), consulta simulada CADSUS e consentimento LGPD.
-  - `territorio`: polígonos GeoJSON de microáreas, detecção espacial *point-in-polygon* e cálculo Haversine de distância.
-  - `validacao`: solicitação de vínculo com pré-análise territorial automática, fila da UBS, pedido de complemento, agendamento de visita domiciliar pelo ACS e parecer final.
-  - `transferencia`: transferência atômica de UBS encerrando vínculo de origem e liberando consultas futuras.
-  - `unidades` & `agenda`: unidades, especialidades, escalas dos profissionais e bloqueios.
-  - `agendamento`: consulta de horários livres e reserva protegida por restrição de unicidade (`slot_trava`) e vínculo ativo.
-  - `notificacoes`: tabela outbox transacional (`tbl_012_notificacoes_outbox`) com processamento assíncrono.
-  - `auditoria`: trilha de auditoria LGPD (`tbl_013_auditoria_logs`) e indicadores gerenciais.
-- **Prisma ORM** com migrations versionadas e padrão obrigatório `tbl_NNN_nome` (`tbl_001_usuarios` a `tbl_014_refresh_tokens`).
-- **Segurança & Documentação**: Helmet, CORS, rate limiting (`@nestjs/throttler`), `ValidationPipe` estrito, criptografia AES-256-GCM em colunas sensíveis e **Swagger** em `/api/docs`.
+## Tecnologias
 
-### Frontend (`frontend/`)
-- **React 18 + TypeScript + Vite + Tailwind CSS** com design **Mobile First** e suporte PWA (`manifest.webmanifest`).
-- **Acessibilidade (WCAG 2.1 AA / eMAG)**: `skip-link`, navegação por teclado, indicadores de foco visíveis, rótulos semânticos e entrada alternativa de coordenadas além do mapa Leaflet/OpenStreetMap.
-- **Estado & Validação**: TanStack Query (buscas paralelas), Zustand (access token mantido apenas em memória) e React Hook Form + Zod.
-- **Performance**: *code splitting* via `React.lazy` e `Suspense` por área.
-- **Testes**: Vitest + Testing Library e Playwright E2E.
+| Camada | Stack |
+|---|---|
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, Zustand, React Hook Form + Zod, Leaflet |
+| Backend | Node.js, NestJS 10 (monolito modular), Prisma 5, Swagger |
+| Banco | SQLite (demonstração); PostgreSQL 16 + PostGIS previsto no `docker-compose.yml` |
+| Segurança | JWT + refresh token em cookie `HttpOnly`, TOTP, scrypt, AES-256-GCM, Helmet, rate limiting |
+| Deploy | Vercel (site estático + API como função serverless) |
+| Testes | Jest, Supertest, Vitest, Testing Library, Playwright |
 
-## Como Executar Localmente
+## Funcionalidades por perfil
+
+| Perfil | O que faz |
+|---|---|
+| **Cidadão** | Solicita vínculo ou transferência de UBS com mapa do território, cadastra dependentes, agenda e cancela consultas |
+| **Médica / profissional** | Vê a agenda do dia com o resumo clínico de cada paciente (alergias, condições, medicamentos, histórico) e registra presença, falta e anotação do atendimento |
+| **ACS** | Agenda e registra visitas domiciliares para confirmar endereços |
+| **Coordenação da UBS** | Analisa a fila de pedidos de vínculo, aprova, pede complemento ou recusa |
+| **Gestor** | Acompanha a cobertura do território e a trilha de auditoria LGPD |
+
+## Contas de demonstração
+
+Os botões da tela de login já entram com estas contas. Todos os dados são fictícios.
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Cidadã com vínculo ativo | `maria.cidada@exemplo.com` | `Cidadao@2026` |
+| Cidadão com pedido em análise | `joao.santos@exemplo.com` | `Cidadao@2026` |
+| Médica (Dra. Camila) | `dra.camila@ubsconecta.gov.br` | `UbsEquipe@2026` |
+| ACS Microárea 01 | `acs.norte@ubsconecta.gov.br` | `UbsEquipe@2026` |
+| Coordenação UBS 01 | `coordenacao.norte@ubsconecta.gov.br` | `UbsEquipe@2026` |
+| Gestor da Secretaria | `gestor@saude.gov.br` | `UbsEquipe@2026` |
+
+> No site publicado, o banco é de demonstração: o que for criado ou alterado volta ao estado inicial depois de alguns minutos sem uso. Veja [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Como executar localmente
+
+Pré-requisito: Node.js 20 ou mais recente. No Windows PowerShell, use `npm.cmd` e `npx.cmd`.
 
 ### 1. Backend
+
 ```powershell
 cd backend
 npm.cmd install
+Copy-Item ..\.env.example .env
 npx.cmd prisma migrate dev
-npx.cmd ts-node prisma/seed.ts
+npm.cmd run prisma:seed
 npm.cmd run start:dev
 ```
-API disponível em `http://localhost:3001/api/v1` e Swagger em `http://localhost:3001/api/docs`.
+
+API em `http://localhost:3001/api/v1` e Swagger em `http://localhost:3001/api/docs`.
+
+O `.env` copiado usa chaves de desenvolvimento; não use essas chaves em produção. Para recriar o banco do zero: `npx.cmd prisma migrate reset`.
 
 ### 2. Frontend
+
+Em outro terminal:
+
 ```powershell
 cd frontend
 npm.cmd install
 npm.cmd run dev
 ```
-Interface disponível em `http://localhost:5173`.
 
-### 3. Infraestrutura Completa (Opcional com Docker)
-O arquivo `docker-compose.yml` na raiz provisiona PostgreSQL 16 + PostGIS, Redis e MinIO para homologação/produção.
+Interface em `http://localhost:5173`.
+
+### 3. Testes
+
+```powershell
+cd backend
+npm.cmd test
+npm.cmd run test:e2e
+```
+
+```powershell
+cd frontend
+npm.cmd test
+```
+
+### 4. Infraestrutura completa (opcional, com Docker)
+
+O `docker-compose.yml` na raiz provisiona PostgreSQL 16 + PostGIS, Redis e MinIO para homologação ou produção.
+
+## Estrutura do repositório
+
+```
+├── api/                 # Função serverless da Vercel (encaminha /api para o NestJS)
+├── backend/             # API NestJS + Prisma (schema, migrations, seed, testes)
+├── frontend/            # SPA React + Vite (páginas, componentes, testes)
+├── docs/                # Arquitetura técnica e deploy
+├── scripts/             # Build da Vercel
+├── docker-compose.yml   # PostgreSQL + PostGIS, Redis e MinIO
+└── vercel.json          # Configuração de publicação
+```
