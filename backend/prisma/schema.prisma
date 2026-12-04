@@ -52,6 +52,11 @@ model Cidadao {
   uf                  String?
   latitude            Float?
   longitude           Float?
+  sexo                String?  // FEMININO | MASCULINO | OUTRO
+  alergias            String?
+  condicoesCronicas   String?  @map("condicoes_cronicas")
+  medicamentosEmUso   String?  @map("medicamentos_em_uso")
+  observacoesClinicas String?  @map("observacoes_clinicas")
   consentimentoLgpdEm DateTime? @map("consentimento_lgpd_em")
   criadoEm            DateTime @default(now()) @map("criado_em")
   atualizadoEm        DateTime @updatedAt @map("atualizado_em")
@@ -251,7 +256,9 @@ model Agendamento {
   dataHoraFim     DateTime @map("data_hora_fim")
   slotTrava       String?  @unique @map("slot_trava") // "${profissionalId}_${iso}" quando ativo; null quando cancelada/remanejada
   tipoAtendimento String   @default("CONSULTA_PROGRAMADA") @map("tipo_atendimento")
-  status          String   @default("CONFIRMADA") // CONFIRMADA | PRESENTE | FALTA | CANCELADA | REMANEJADA
+  status          String   @default("CONFIRMADA") // CONFIRMADA | PRESENTE | REALIZADA | FALTA | CANCELADA | REMANEJADA
+  anotacaoAtendimento String? @map("anotacao_atendimento")
+  atendidoEm      DateTime? @map("atendido_em")
   observacoes     String?
   criadoPorId     String   @map("criado_por_id")
   criadoEm        DateTime @default(now()) @map("criado_em")

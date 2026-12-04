@@ -21,6 +21,11 @@ const UbsPanelPage = lazy(() =>
     default: m.UbsPanelPage,
   })),
 );
+const MedicoPage = lazy(() =>
+  import('./pages/MedicoPage').then((m) => ({
+    default: m.MedicoPage,
+  })),
+);
 const ManagementPage = lazy(() =>
   import('./pages/ManagementPage').then((m) => ({
     default: m.ManagementPage,
@@ -47,7 +52,13 @@ function AppShell() {
 
   useEffect(() => {
     if (!usuario) return;
-    setRota(usuario.perfil === 'CIDADAO' ? 'cidadao' : 'ubs');
+    setRota(
+      usuario.perfil === 'CIDADAO'
+        ? 'cidadao'
+        : usuario.perfil === 'PROFISSIONAL'
+          ? 'medico'
+          : 'ubs',
+    );
   }, [usuario?.id, usuario?.perfil]);
 
   if (carregandoSessao) {
@@ -79,6 +90,7 @@ function AppShell() {
         {rota === 'agendamento' && <AppointmentsPage />}
         {rota === 'ubs' && <UbsPanelPage />}
         {rota === 'gestao' && <ManagementPage />}
+        {rota === 'medico' && <MedicoPage />}
       </Suspense>
     </Layout>
   );

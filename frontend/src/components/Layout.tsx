@@ -6,6 +6,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  Stethoscope,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -16,7 +17,8 @@ export type RotaAtiva =
   | 'cidadao'
   | 'agendamento'
   | 'ubs'
-  | 'gestao';
+  | 'gestao'
+  | 'medico';
 
 interface LayoutProps {
   rota: RotaAtiva;
@@ -44,6 +46,12 @@ export function Layout({ rota, onMudarRota, children }: LayoutProps) {
     icon: React.ReactNode;
     visivel: boolean;
   }> = [
+    {
+      id: 'medico',
+      label: 'Minha Agenda',
+      icon: <Stethoscope className="h-4 w-4" aria-hidden="true" />,
+      visivel: usuario?.perfil === 'PROFISSIONAL',
+    },
     {
       id: 'cidadao',
       label: 'Meu Vínculo',

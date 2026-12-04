@@ -411,6 +411,15 @@ export function LoginPage() {
                 variant="secondary"
                 className="w-full justify-start text-left"
                 onClick={() =>
+                  loginDemo('dra.camila@ubsconecta.gov.br', 'UbsEquipe@2026')
+                }
+              >
+                Médica (Dra. Camila — agenda do dia)
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-full justify-start text-left"
+                onClick={() =>
                   loginDemo('acs.norte@ubsconecta.gov.br', 'UbsEquipe@2026')
                 }
               >

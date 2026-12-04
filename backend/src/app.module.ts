@@ -10,6 +10,7 @@ import { AuditoriaModule } from './modules/auditoria/auditoria.module';
 import { CidadaoModule } from './modules/cidadao/cidadao.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentidadeModule } from './modules/identidade/identidade.module';
+import { MedicoModule } from './modules/medico/medico.module';
 import { NotificacoesModule } from './modules/notificacoes/notificacoes.module';
 import { TerritorioModule } from './modules/territorio/territorio.module';
 import { TransferenciaModule } from './modules/transferencia/transferencia.module';
@@ -37,6 +38,7 @@ import { PrismaModule } from './prisma/prisma.module';
     UnidadesModule,
     AgendaModule,
     AgendamentoModule,
+    MedicoModule,
     NotificacoesModule,
     AuditoriaModule,
   ],

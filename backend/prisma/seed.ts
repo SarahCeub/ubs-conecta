@@ -292,11 +292,17 @@ async function main() {
       uf: 'DF',
       latitude: -15.771,
       longitude: -47.889,
+      sexo: 'FEMININO',
+      alergias: 'Dipirona',
+      condicoesCronicas: 'Asma leve intermitente',
+      medicamentosEmUso: 'Salbutamol spray 100 mcg, se necessário',
+      observacoesClinicas:
+        'Acompanhamento de asma. Última crise há 4 meses. Vacinação em dia.',
       consentimentoLgpdEm: new Date(),
     },
   });
 
-  await prisma.dependente.create({
+  const pedro = await prisma.dependente.create({
     data: {
       cidadaoResponsavelId: cidadao.id,
       nomeCompleto: 'Pedro Henrique Souza',
@@ -385,6 +391,196 @@ async function main() {
       alertaCoordenacao: false,
     },
   });
+
+  // 7. Pacientes da Dra. Camila (com resumo clínico) e agenda médica de demonstração
+  const pacientesDemo = [
+    {
+      email: 'antonio.lima@exemplo.com', cpf: '23456789012', nome: 'Antônio Carlos Lima',
+      nascimento: '1956-02-03', sexo: 'MASCULINO', telefone: '61991110002', cns: '702345678901234',
+      endereco: 'SQN 104 Bloco F, 101', lat: -15.772, lng: -47.892,
+      alergias: null,
+      condicoes: 'Hipertensão arterial; Diabetes mellitus tipo 2',
+      medicamentos: 'Losartana 50 mg 2x/dia; Metformina 850 mg 2x/dia',
+      obs: 'Glicemia de jejum 148 mg/dL no último exame. Reforçar dieta e atividade física.',
+    },
+    {
+      email: 'fernanda.rocha@exemplo.com', cpf: '34567890123', nome: 'Fernanda Rocha Alves',
+      nascimento: '1997-09-18', sexo: 'FEMININO', telefone: '61992220003', cns: '703456789012345',
+      endereco: 'SQN 105 Bloco B, 302', lat: -15.769, lng: -47.887,
+      alergias: 'Penicilina',
+      condicoes: 'Gestante — 24 semanas (pré-natal de risco habitual)',
+      medicamentos: 'Sulfato ferroso 40 mg/dia; Ácido fólico 5 mg/dia',
+      obs: 'G1P0. Ultrassom morfológico sem alterações. Próximo exame: TOTG.',
+    },
+    {
+      email: 'jose.nascimento@exemplo.com', cpf: '45678901234', nome: 'José Ribamar Nascimento',
+      nascimento: '1948-11-27', sexo: 'MASCULINO', telefone: '61993330004', cns: '704567890123456',
+      endereco: 'SQN 104 Bloco C, 506', lat: -15.774, lng: -47.890,
+      alergias: 'AAS; Frutos do mar',
+      condicoes: 'DPOC; Insuficiência cardíaca leve',
+      medicamentos: 'Formoterol + budesonida inalatório; Furosemida 40 mg/dia',
+      obs: 'Ex-tabagista (40 maços-ano). Usa oxigênio domiciliar à noite.',
+    },
+    {
+      email: 'luciana.prado@exemplo.com', cpf: '56789012345', nome: 'Luciana Prado Mendes',
+      nascimento: '1979-06-09', sexo: 'FEMININO', telefone: '61994440005', cns: '705678901234567',
+      endereco: 'SQN 105 Bloco H, 210', lat: -15.767, lng: -47.885,
+      alergias: null,
+      condicoes: 'Hipotireoidismo; Ansiedade',
+      medicamentos: 'Levotiroxina 75 mcg em jejum; Sertralina 50 mg/dia',
+      obs: 'TSH controlado no último exame. Acompanhamento conjunto com o CAPS.',
+    },
+    {
+      email: 'rafael.costa@exemplo.com', cpf: '67890123456', nome: 'Rafael Costa Ribeiro',
+      nascimento: '2004-01-30', sexo: 'MASCULINO', telefone: '61995550006', cns: '706789012345678',
+      endereco: 'SQN 104 Bloco J, 403', lat: -15.770, lng: -47.893,
+      alergias: 'Látex',
+      condicoes: null,
+      medicamentos: null,
+      obs: 'Sem doenças crônicas. Pratica futebol 3x por semana.',
+    },
+    {
+      email: 'teresa.gomes@exemplo.com', cpf: '78901234567', nome: 'Teresa Gomes da Cruz',
+      nascimento: '1963-04-15', sexo: 'FEMININO', telefone: '61996660007', cns: '707890123456789',
+      endereco: 'SQN 105 Bloco E, 104', lat: -15.766, lng: -47.888,
+      alergias: 'Sulfa',
+      condicoes: 'Osteoartrose de joelhos; Dislipidemia',
+      medicamentos: 'Sinvastatina 20 mg/noite; Paracetamol 750 mg se dor',
+      obs: 'Encaminhada para fisioterapia. Mamografia de rastreamento pendente.',
+    },
+  ];
+
+  const pacientesIds: string[] = [];
+  for (const p of pacientesDemo) {
+    const u = await prisma.usuario.create({
+      data: {
+        email: p.email,
+        cpfHash: hashLookup(p.cpf),
+        cpfEncrypted: encrypt(p.cpf),
+        senhaHash: hashPassword('Cidadao@2026'),
+        nomeCompleto: p.nome,
+        perfil: 'CIDADAO',
+        nivelGovBr: 'PRATA',
+      },
+    });
+    const c = await prisma.cidadao.create({
+      data: {
+        usuarioId: u.id,
+        cnsEncrypted: encrypt(p.cns),
+        cnsHash: hashLookup(p.cns),
+        telefoneEncrypted: encrypt(p.telefone),
+        dataNascimento: p.nascimento,
+        sexo: p.sexo,
+        cep: '70730510',
+        logradouro: p.endereco,
+        bairro: 'Asa Norte',
+        cidade: 'Brasília',
+        uf: 'DF',
+        latitude: p.lat,
+        longitude: p.lng,
+        alergias: p.alergias,
+        condicoesCronicas: p.condicoes,
+        medicamentosEmUso: p.medicamentos,
+        observacoesClinicas: p.obs,
+        consentimentoLgpdEm: new Date(),
+      },
+    });
+    await prisma.vinculo.create({
+      data: { cidadaoId: c.id, ubsId: ubsAsaNorte.id, microareaId: ma01.id, status: 'ATIVO' },
+    });
+    pacientesIds.push(c.id);
+  }
+
+  // Datas no padrão do sistema: horário local de Brasília gravado como UTC "de parede"
+  const hojeBrasilia = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date());
+  const base = new Date(`${hojeBrasilia}T00:00:00.000Z`);
+  const diaIso = (offset: number) =>
+    new Date(base.getTime() + offset * 86400000).toISOString().slice(0, 10);
+
+  const motivos = [
+    'Retorno — avaliação de exames laboratoriais',
+    'Renovação de receita de uso contínuo',
+    'Consulta de pré-natal',
+    'Dor lombar há 2 semanas',
+    'Tosse e falta de ar há 5 dias',
+    'Acompanhamento de hipertensão',
+    'Check-up anual',
+    'Dor no joelho ao subir escadas',
+    'Avaliação de resultado de TSH',
+  ];
+  const motivoPorPaciente: Record<number, number[]> = {
+    0: [0, 1, 5], 1: [2], 2: [4, 1], 3: [8, 1], 4: [6, 3], 5: [7, 0],
+  };
+  const anotacoesPassadas = [
+    'PA 138/86 mmHg. Mantida medicação. Solicitados exames de rotina. Retorno em 30 dias.',
+    'Paciente estável, sem queixas novas. Receita renovada por 90 dias.',
+    'Exame físico sem alterações. Orientações gerais e retorno conforme necessidade.',
+  ];
+  const horarios = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'];
+
+  let contador = 0;
+  for (let offset = -14; offset <= 60; offset++) {
+    const dia = diaIso(offset);
+    const diaSemana = new Date(`${dia}T00:00:00.000Z`).getUTCDay();
+    if (diaSemana === 0 || diaSemana === 6) continue;
+
+    // 5 consultas por manhã (3 horários ficam livres para agendamento pelo cidadão)
+    const usados = horarios.filter((_, i) => (i + offset) % 8 !== 3 && (i + offset) % 8 !== 6 && (i + offset) % 8 !== 7);
+    for (const [i, hora] of usados.slice(0, 5).entries()) {
+      const idx = (contador + i) % pacientesIds.length;
+      const opcoes = motivoPorPaciente[idx];
+      const inicio = new Date(`${dia}T${hora}:00.000Z`);
+      const passado = offset < 0;
+      const status = passado ? ((contador + i) % 9 === 4 ? 'FALTA' : 'REALIZADA') : 'CONFIRMADA';
+      await prisma.agendamento.create({
+        data: {
+          cidadaoId: pacientesIds[idx],
+          ubsId: ubsAsaNorte.id,
+          profissionalId: profMed.id,
+          especialidade: profMed.especialidade,
+          dataHoraInicio: inicio,
+          dataHoraFim: new Date(inicio.getTime() + 30 * 60000),
+          slotTrava: `${profMed.id}_${inicio.toISOString()}`,
+          status,
+          observacoes: motivos[opcoes[(offset + 20) % opcoes.length]],
+          anotacaoAtendimento:
+            status === 'REALIZADA' ? anotacoesPassadas[(contador + i) % anotacoesPassadas.length] : null,
+          atendidoEm: status === 'REALIZADA' ? new Date(inicio.getTime() + 25 * 60000) : null,
+          criadoPorId: cidadaoUser.id,
+        },
+      });
+    }
+    contador += 5;
+  }
+
+  // Maria e o filho Pedro também estão na agenda do próximo dia útil (a partir de hoje)
+  let offsetMaria = 0;
+  while ([0, 6].includes(new Date(`${diaIso(offsetMaria)}T00:00:00.000Z`).getUTCDay())) offsetMaria++;
+  const diaMaria = diaIso(offsetMaria);
+  const livres = horarios.filter((_, i) => [3, 6, 7].includes((i + offsetMaria) % 8));
+  for (const [i, extra] of [
+    { dependenteId: null, motivo: 'Crise de asma leve no fim de semana; avaliar ajuste do tratamento' },
+    { dependenteId: pedro.id, motivo: 'Febre baixa e dor de garganta há 2 dias' },
+  ].entries()) {
+    const inicio = new Date(`${diaMaria}T${livres[i]}:00.000Z`);
+    await prisma.agendamento.create({
+      data: {
+        cidadaoId: cidadao.id,
+        dependenteId: extra.dependenteId,
+        ubsId: ubsAsaNorte.id,
+        profissionalId: profMed.id,
+        especialidade: profMed.especialidade,
+        dataHoraInicio: inicio,
+        dataHoraFim: new Date(inicio.getTime() + 30 * 60000),
+        slotTrava: `${profMed.id}_${inicio.toISOString()}`,
+        status: 'CONFIRMADA',
+        observacoes: extra.motivo,
+        criadoPorId: cidadaoUser.id,
+      },
+    });
+  }
 
   console.log('Seed concluído com sucesso!');
 }
