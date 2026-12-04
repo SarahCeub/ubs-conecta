@@ -1,0 +1,324 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id                  String   @id @default(uuid())
+  email               String   @unique
+  cpfHash             String   @unique @map("cpf_hash")
+  cpfEncrypted        String   @map("cpf_encrypted")
+  senhaHash           String   @map("senha_hash")
+  nomeCompleto        String   @map("nome_completo")
+  perfil              String   @default("CIDADAO") // CIDADAO | ACS | RECEPCAO | PROFISSIONAL | COORDENACAO | GESTOR | ADMIN
+  nivelGovBr          String   @default("CONTA_LOCAL") @map("nivel_gov_br") // OURO | PRATA | BRONZE | CONTA_LOCAL
+  totpSecretEncrypted String?  @map("totp_secret_encrypted")
+  totpAtivo           Boolean  @default(false) @map("totp_ativo")
+  ubsId               String?  @map("ubs_id")
+  microareaId         String?  @map("microarea_id")
+  ativo               Boolean  @default(true)
+  criadoEm            DateTime @default(now()) @map("criado_em")
+  atualizadoEm        DateTime @updatedAt @map("atualizado_em")
+
+  ubs                 Ubs?     @relation("UsuarioUbsLotacao", fields: [ubsId], references: [id])
+  cidadao             Cidadao?
+  profissional        Profissional?
+  microareasAcs       Microarea[] @relation("AcsMicroarea")
+  refreshTokens       RefreshToken[]
+  notificacoes        NotificacaoOutbox[]
+  auditorias          AuditoriaLog[]
+
+  @@map("tbl_001_usuarios")
+}
+
+model Cidadao {
+  id                  String   @id @default(uuid())
+  usuarioId           String   @unique @map("usuario_id")
+  cnsEncrypted        String?  @map("cns_encrypted")
+  cnsHash             String?  @map("cns_hash")
+  telefoneEncrypted   String?  @map("telefone_encrypted")
+  dataNascimento      String?  @map("data_nascimento")
+  nomeMae             String?  @map("nome_mae")
+  cep                 String?
+  logradouro          String?
+  numero              String?
+  complemento         String?
+  bairro              String?
+  cidade              String?
+  uf                  String?
+  latitude            Float?
+  longitude           Float?
+  consentimentoLgpdEm DateTime? @map("consentimento_lgpd_em")
+  criadoEm            DateTime @default(now()) @map("criado_em")
+  atualizadoEm        DateTime @updatedAt @map("atualizado_em")
+
+  usuario             Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  dependentes         Dependente[]
+  vinculos            Vinculo[]
+  solicitacoes        SolicitacaoValidacao[]
+  agendamentos        Agendamento[]
+
+  @@map("tbl_002_cidadaos")
+}
+
+model Dependente {
+  id                  String   @id @default(uuid())
+  cidadaoResponsavelId String  @map("cidadao_responsavel_id")
+  nomeCompleto        String   @map("nome_completo")
+  cpfEncrypted        String?  @map("cpf_encrypted")
+  cpfHash             String?  @map("cpf_hash")
+  cnsEncrypted        String?  @map("cns_encrypted")
+  dataNascimento      String   @map("data_nascimento")
+  parentesco          String
+  criadoEm            DateTime @default(now()) @map("criado_em")
+
+  responsavel         Cidadao  @relation(fields: [cidadaoResponsavelId], references: [id], onDelete: Cascade)
+  agendamentos        Agendamento[]
+
+  @@map("tbl_003_dependentes")
+}
+
+model Ubs {
+  id                  String   @id @default(uuid())
+  cnes                String   @unique
+  nome                String
+  cep                 String
+  logradouro          String
+  numero              String
+  bairro              String
+  cidade              String
+  uf                  String
+  latitude            Float
+  longitude           Float
+  telefone            String
+  horarioAbertura     String   @map("horario_abertura")
+  horarioFechamento   String   @map("horario_fechamento")
+  diasFuncionamento   String   @map("dias_funcionamento") // JSON array
+  especialidades      String   // JSON array
+  consultorios        Int      @default(4)
+  ativo               Boolean  @default(true)
+  criadoEm            DateTime @default(now()) @map("criado_em")
+
+  usuariosLotados     Usuario[] @relation("UsuarioUbsLotacao")
+  microareas          Microarea[]
+  vinculos            Vinculo[]
+  solicitacoes        SolicitacaoValidacao[]
+  profissionais       Profissional[]
+  escalas             EscalaAgenda[]
+  agendamentos        Agendamento[]
+
+  @@map("tbl_004_ubs")
+}
+
+model Microarea {
+  id                  String   @id @default(uuid())
+  ubsId               String   @map("ubs_id")
+  codigo              String
+  nome                String
+  acsUsuarioId        String?  @map("acs_usuario_id")
+  poligonoGeoJson     String   @map("poligono_geojson") // GeoJSON Polygon coordinates
+  ativo               Boolean  @default(true)
+  criadoEm            DateTime @default(now()) @map("criado_em")
+
+  ubs                 Ubs      @relation(fields: [ubsId], references: [id], onDelete: Cascade)
+  acs                 Usuario? @relation("AcsMicroarea", fields: [acsUsuarioId], references: [id])
+  vinculos            Vinculo[]
+  solicitacoes        SolicitacaoValidacao[]
+
+  @@unique([ubsId, codigo])
+  @@map("tbl_005_microareas")
+}
+
+model Vinculo {
+  id                  String    @id @default(uuid())
+  cidadaoId           String    @map("cidadao_id")
+  ubsId               String    @map("ubs_id")
+  microareaId         String?   @map("microarea_id")
+  status              String    @default("ATIVO") // ATIVO | ENCERRADO
+  motivoEncerramento  String?   @map("motivo_encerramento")
+  inicioEm            DateTime  @default(now()) @map("inicio_em")
+  fimEm               DateTime? @map("fim_em")
+
+  cidadao             Cidadao   @relation(fields: [cidadaoId], references: [id], onDelete: Cascade)
+  ubs                 Ubs       @relation(fields: [ubsId], references: [id])
+  microarea           Microarea? @relation(fields: [microareaId], references: [id])
+
+  @@index([cidadaoId, status])
+  @@map("tbl_006_vinculos")
+}
+
+model SolicitacaoValidacao {
+  id                      String   @id @default(uuid())
+  protocolo               String   @unique
+  tipo                    String   @default("VINCULO_INICIAL") // VINCULO_INICIAL | TRANSFERENCIA
+  cidadaoId               String   @map("cidadao_id")
+  ubsDestinoId            String?  @map("ubs_destino_id")
+  microareaSugeridaId     String?  @map("microarea_sugerida_id")
+  status                  String   @default("ENVIADA") // RASCUNHO | ENVIADA | PRE_ANALISE | EM_ANALISE | PENDENTE_COMPLEMENTO | VISITA_AGENDADA | APROVADA | NAO_APROVADA | CANCELADA
+  cepInformado            String   @map("cep_informado")
+  enderecoInformado       String   @map("endereco_informado")
+  latitude                Float
+  longitude               Float
+  comprovanteNome         String   @map("comprovante_nome")
+  comprovanteUrl          String   @map("comprovante_url")
+  documentoFotoUrl        String?  @map("documento_foto_url")
+  distanciaGeocodificadaM Float    @default(0) @map("distancia_geocodificada_m")
+  dentroDoTerritorio      Boolean  @default(false) @map("dentro_do_territorio")
+  alertaCoordenacao       Boolean  @default(false) @map("alerta_coordenacao")
+  motivoPendencia         String?  @map("motivo_pendencia")
+  justificativaParecer    String?  @map("justificativa_parecer")
+  analisadoPorId          String?  @map("analisado_por_id")
+  criadoEm                DateTime @default(now()) @map("criado_em")
+  atualizadoEm            DateTime @updatedAt @map("atualizado_em")
+
+  cidadao                 Cidadao  @relation(fields: [cidadaoId], references: [id], onDelete: Cascade)
+  ubsDestino              Ubs?     @relation(fields: [ubsDestinoId], references: [id])
+  microareaSugerida       Microarea? @relation(fields: [microareaSugeridaId], references: [id])
+  visitas                 VisitaDomiciliar[]
+
+  @@index([ubsDestinoId, status])
+  @@map("tbl_007_solicitacoes_validacao")
+}
+
+model VisitaDomiciliar {
+  id                 String    @id @default(uuid())
+  solicitacaoId      String    @map("solicitacao_id")
+  acsId              String    @map("acs_id")
+  dataAgendada       DateTime  @map("data_agendada")
+  turno              String    // MANHA | TARDE
+  status             String    @default("AGENDADA") // AGENDADA | REALIZADA | AUSENTE | CANCELADA
+  observacoes        String?
+  resultadoConfirmado Boolean? @map("resultado_confirmado")
+  realizadaEm        DateTime? @map("realizada_em")
+  criadoEm           DateTime  @default(now()) @map("criado_em")
+
+  solicitacao        SolicitacaoValidacao @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
+
+  @@map("tbl_008_visitas_domiciliares")
+}
+
+model Profissional {
+  id                  String   @id @default(uuid())
+  usuarioId           String   @unique @map("usuario_id")
+  ubsId               String   @map("ubs_id")
+  nomeCompleto        String   @map("nome_completo")
+  conselho            String   // CRM | COREN | CRO
+  registroConselho    String   @map("registro_conselho")
+  especialidade       String
+  ativo               Boolean  @default(true)
+  criadoEm            DateTime @default(now()) @map("criado_em")
+
+  usuario             Usuario  @relation(fields: [usuarioId], references: [id])
+  ubs                 Ubs      @relation(fields: [ubsId], references: [id])
+  escalas             EscalaAgenda[]
+  agendamentos        Agendamento[]
+
+  @@map("tbl_009_profissionais")
+}
+
+model EscalaAgenda {
+  id                 String    @id @default(uuid())
+  profissionalId     String    @map("profissional_id")
+  ubsId              String    @map("ubs_id")
+  diaSemana          Int       @map("dia_semana") // 0 (Dom) a 6 (Sab)
+  horaInicio         String    @map("hora_inicio") // "08:00"
+  horaFim            String    @map("hora_fim")    // "12:00"
+  duracaoMinutos     Int       @default(30) @map("duracao_minutos")
+  tipoAtendimento    String    @default("CONSULTA_PROGRAMADA") @map("tipo_atendimento")
+  bloqueado          Boolean   @default(false)
+  motivoBloqueio     String?   @map("motivo_bloqueio")
+  dataBloqueioInicio DateTime? @map("data_bloqueio_inicio")
+  dataBloqueioFim    DateTime? @map("data_bloqueio_fim")
+
+  profissional       Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+  ubs                Ubs          @relation(fields: [ubsId], references: [id])
+
+  @@map("tbl_010_escalas_agenda")
+}
+
+model Agendamento {
+  id              String   @id @default(uuid())
+  cidadaoId       String   @map("cidadao_id")
+  dependenteId    String?  @map("dependente_id")
+  ubsId           String   @map("ubs_id")
+  profissionalId  String   @map("profissional_id")
+  especialidade   String
+  dataHoraInicio  DateTime @map("data_hora_inicio")
+  dataHoraFim     DateTime @map("data_hora_fim")
+  slotTrava       String?  @unique @map("slot_trava") // "${profissionalId}_${iso}" quando ativo; null quando cancelada/remanejada
+  tipoAtendimento String   @default("CONSULTA_PROGRAMADA") @map("tipo_atendimento")
+  status          String   @default("CONFIRMADA") // CONFIRMADA | PRESENTE | FALTA | CANCELADA | REMANEJADA
+  observacoes     String?
+  criadoPorId     String   @map("criado_por_id")
+  criadoEm        DateTime @default(now()) @map("criado_em")
+  atualizadoEm    DateTime @updatedAt @map("atualizado_em")
+
+  cidadao         Cidadao     @relation(fields: [cidadaoId], references: [id], onDelete: Cascade)
+  dependente      Dependente? @relation(fields: [dependenteId], references: [id])
+  ubs             Ubs         @relation(fields: [ubsId], references: [id])
+  profissional    Profissional @relation(fields: [profissionalId], references: [id])
+
+  @@index([cidadaoId, status])
+  @@index([profissionalId, dataHoraInicio])
+  @@map("tbl_011_agendamentos")
+}
+
+model NotificacaoOutbox {
+  id                   String    @id @default(uuid())
+  evento               String
+  agregadoTipo         String    @map("agregado_tipo")
+  agregadoId           String    @map("agregado_id")
+  destinatarioUsuarioId String   @map("destinatario_usuario_id")
+  canal                String    @default("IN_APP") // IN_APP | EMAIL | SMS | WHATSAPP
+  titulo               String
+  mensagem             String
+  payloadJson          String    @map("payload_json")
+  status               String    @default("PENDENTE") // PENDENTE | PROCESSADA | FALHA
+  tentativas           Int       @default(0)
+  processadaEm         DateTime? @map("processada_em")
+  criadoEm             DateTime  @default(now()) @map("criado_em")
+
+  destinatario         Usuario   @relation(fields: [destinatarioUsuarioId], references: [id], onDelete: Cascade)
+
+  @@index([status, criadoEm])
+  @@map("tbl_012_notificacoes_outbox")
+}
+
+model AuditoriaLog {
+  id             String   @id @default(uuid())
+  atorUsuarioId  String?  @map("ator_usuario_id")
+  atorPerfil     String   @map("ator_perfil")
+  ubsId          String?  @map("ubs_id")
+  acao           String
+  entidade       String
+  entidadeId     String   @map("entidade_id")
+  cidadaoAlvoId  String?  @map("cidadao_alvo_id")
+  ip             String?
+  userAgent      String?  @map("user_agent")
+  detalhesJson   String?  @map("detalhes_json")
+  criadoEm       DateTime @default(now()) @map("criado_em")
+
+  ator           Usuario? @relation(fields: [atorUsuarioId], references: [id])
+
+  @@index([cidadaoAlvoId, criadoEm])
+  @@index([ubsId, criadoEm])
+  @@map("tbl_013_auditoria_logs")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  usuarioId  String    @map("usuario_id")
+  tokenHash  String    @unique @map("token_hash")
+  expiraEm   DateTime  @map("expira_em")
+  revogadoEm DateTime? @map("revogado_em")
+  criadoEm   DateTime  @default(now()) @map("criado_em")
+
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("tbl_014_refresh_tokens")
+}

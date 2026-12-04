@@ -1,0 +1,11 @@
+{
+  "name": "UBS Conecta",
+  "short_name": "UBS Conecta",
+  "description": "Vínculo territorial e agendamento de consultas na Atenção Primária do SUS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#085340",
+  "lang": "pt-BR",
+  "icons": []
+}
