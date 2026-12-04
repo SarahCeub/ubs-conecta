@@ -1,5 +1,9 @@
 # UBS Conecta — Sistema de Vínculo, Agendas e Agendamento (SUS)
 
+**Acesse o sistema online:** [https://ubs-conecta-steel.vercel.app/](https://ubs-conecta-steel.vercel.app/)
+
+Na tela de login, use os botões de **Acessos Rápidos de Demonstração** para entrar como paciente, médica, ACS, coordenação ou gestor.
+
 Implementação prática da arquitetura **UBS Conecta**, seguindo as diretrizes das skills de Front End e Back End do projeto:
 
 - **Skills do Projeto**:
